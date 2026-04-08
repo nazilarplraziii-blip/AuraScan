@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nazila-Flow | Smart Creative Suite</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script src="https://unpkg.com/docx@7.1.0/build/index.js"></script>
+
+    <style>
+        :root {
+            --primary: #818cf8; --secondary: #f472b6; --accent: #34d399;
+            --dark-bg: #030712; --card-bg: rgba(17, 24, 39, 0.9); --text: #f9fafb;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        body {
+            background-color: var(--dark-bg); color: var(--text);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(129, 140, 248, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(244, 114, 182, 0.1) 0px, transparent 50%);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        nav {
+            padding: 1.5rem 8%; display: flex; flex-direction: column; align-items: center;
+            backdrop-filter: blur(25px); background: rgba(3, 7, 18, 0.85); 
+            border-bottom: 1px solid rgba(255,255,255,0.05); position: sticky; top: 0; z-index: 1000;
+        }
+        .logo { font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #818cf8, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 5px; }
+        .tagline { font-size: 0.85rem; color: #94a3b8; letter-spacing: 1px; text-align: center; max-width: 500px; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+        
+        /* Area Kerja */
+        #work-area {
+            display: none; background: #0f172a; border: 2px solid var(--primary); border-radius: 32px;
+            padding: 40px; margin-bottom: 50px; animation: slideUp 0.5s ease; box-shadow: 0 0 50px rgba(129, 140, 248, 0.15);
+        }
+        .drop-box {
+            border: 2px dashed #334155; border-radius: 24px; padding: 50px; text-align: center;
+            background: rgba(255,255,255,0.01); cursor: pointer; transition: 0.3s;
+        }
+        .drop-box:hover { border-color: var(--primary); background: rgba(129, 140, 248, 0.05); }
+
+        .btn-main {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white; border: none; padding: 14px 35px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.3s;
+        }
+        .btn-main:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(129, 140, 248, 0.3); }
+
+        /* Filename Editor */
+        .filename-input {
+            background: #1e293b; border: 1px solid var(--primary); color: white;
+            padding: 12px; border-radius: 10px; width: 100%; max-width: 320px;
+            margin-bottom: 15px; text-align: center; font-size: 1rem; outline: none;
+        }
+
+        /* Camera Scanner & UI Baru */
+        #camera-container { display: none; flex-direction: column; align-items: center; gap: 15px; }
+        #video { width: 100%; max-width: 500px; border-radius: 20px; background: #000; transform: scaleX(-1); border: 4px solid #1e293b; }
+        .scanner-overlay { position: relative; width: 100%; max-width: 500px; overflow: hidden; border-radius: 20px; }
+        
+        .scan-frame { 
+            position: absolute; top: 10%; left: 10%; right: 10%; bottom: 10%; 
+            border: 2px solid var(--accent); box-shadow: 0 0 0 1000px rgba(0,0,0,0.5);
+            pointer-events: none; border-radius: 5px; z-index: 2;
+        }
+
+        /* Garis Laser Animasi */
+        .scan-frame::after {
+            content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+            background: var(--accent); box-shadow: 0 0 15px var(--accent);
+            animation: scanning 2.5s infinite linear;
+        }
+
+        @keyframes scanning {
+            0% { top: 0; }
+            50% { top: 100%; }
+            100% { top: 0; }
+        }
+
+        /* Grid UI */
+        .section-label { font-size: 0.8rem; font-weight: 800; letter-spacing: 3px; color: var(--primary); margin: 40px 0 20px; display: block; text-transform: uppercase; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .card { background: var(--card-bg); padding: 30px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.05); cursor: pointer; transition: 0.4s; }
+        .card:hover { transform: translateY(-10px); border-color: var(--secondary); background: #1e293b; box-shadow: 0 15px 30px rgba(0,0,0,0.4); }
+        .card h3 { margin-bottom: 8px; font-size: 1.2rem; }
+        .card p { font-size: 0.85rem; opacity: 0.6; line-height: 1.4; }
+        
+        .p-bar { width: 100%; height: 6px; background: #1e293b; border-radius: 10px; margin: 25px 0; display: none; overflow: hidden; }
+        .p-fill { width: 0%; height: 100%; background: var(--primary); transition: 0.4s; }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        footer { text-align: center; padding: 60px; color: #4b5563; font-size: 0.85rem; border-top: 1px solid rgba(255,255,255,0.05); }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">Nazila-Flow</div>
+        <div class="tagline">Solusi Cerdas Konversi File & Scan Dokumen Tanpa Perlu Server.</div>
+    </nav>
+
+    <div class="container">
+        <div id="work-area">
+            <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+                <h2 id="tool-title">Proses Berkas</h2>
+                <button onclick="stopCamera(); document.getElementById('work-area').style.display='none'" style="color:gray; background:none; border:none; cursor:pointer;">Tutup ✕</button>
+            </div>
+            
+            <div id="upload-mode" class="drop-box" onclick="document.getElementById('file-input').click()">
+                <input type="file" id="file-input" hidden>
+                <div style="font-size: 3rem; margin-bottom: 10px;">☁️</div>
+                <p>Klik untuk memilih file dari perangkat Anda</p>
+            </div>
+
+            <div id="camera-mode" style="display:none;">
+                <div id="camera-container">
+                    <div class="scanner-overlay">
+                        <video id="video" autoplay playsinline></video>
+                        <div class="scan-frame"></div>
+                    </div>
+                    <button class="btn-main" onclick="takeSnapshot()">Ambil Foto & Scan</button>
+                    <button onclick="stopCamera()" style="background:none; color:gray; border:none; cursor:pointer; margin-top:10px;">Batalkan Kamera</button>
+                </div>
+            </div>
+
+            <div id="text-mode" style="display:none; text-align: center;">
+                <textarea id="raw-text" placeholder="Ketik atau tempel teks Nazila di sini..." style="width:100%; height:180px; background:#1e293b; color:white; border:1px solid #334155; border-radius:15px; padding:20px; margin-bottom:15px; resize:none; outline:none;"></textarea>
+                <button class="btn-main" onclick="processTextToPDF()">Simpan ke PDF</button>
+            </div>
+
+            <div class="p-bar" id="p-bar"><div class="p-fill" id="p-fill"></div></div>
+            <div id="status" style="text-align: center; margin-top: 20px;"></div>
+        </div>
+
+        <span class="section-label">Smart Photography</span>
+        <div class="grid">
+            <div class="card" onclick="initScanner()">
+                <span style="font-size: 2rem; display:block; margin-bottom:15px;">📸</span>
+                <h3>Document Scanner PRO</h3>
+                <p>Ubah kamera menjadi mesin scan dengan filter Magic Color CamScanner.</p>
+            </div>
+            <div class="card" onclick="openTool('t2p', 'Teks ke PDF')">
+                <span style="font-size: 2rem; display:block; margin-bottom:15px;">📝</span>
+                <h3>Teks ke PDF</h3>
+                <p>Ketik catatan penting dan simpan langsung dalam format PDF profesional.</p>
+            </div>
+        </div>
+
+        <span class="section-label">PDF & Office Engine</span>
+        <div class="grid">
+            <div class="card" onclick="openTool('p2w', 'PDF ke Word')">
+                <h3>PDF ke Word</h3>
+                <p>Ekstrak teks digital dari file PDF ke dokumen Word (.docx) yang bisa diedit.</p>
+            </div>
+            <div class="card" onclick="openTool('i2p', 'Gambar ke PDF')">
+                <h3>Gambar ke PDF</h3>
+                <p>Ubah koleksi foto JPG atau PNG Anda menjadi satu file dokumen PDF.</p>
+            </div>
+        </div>
+
+        <span class="section-label">Image Processor</span>
+        <div class="grid">
+            <div class="card" onclick="openTool('to-jpg', 'Konversi ke JPEG')"><h3>Convert to JPEG</h3><p>Standard kualitas HD untuk foto.</p></div>
+            <div class="card" onclick="openTool('to-png', 'Konversi ke PNG')"><h3>Convert to PNG</h3><p>Kualitas tajam dengan opsi transparansi.</p></div>
+            <div class="card" onclick="openTool('resize', 'Resize HD')"><h3>Resize (50% Size)</h3><p>Kecilkan ukuran file gambar tanpa ribet.</p></div>
+        </div>
+    </div>
+
+    <footer>
+        &copy; 2026 <strong>Nazila-Flow</strong> | Semua pemrosesan dilakukan secara lokal di browser Anda untuk privasi maksimal.
+    </footer>
+
+    <script>
+        let currentMode = '';
+        let stream = null;
+        let processedBlob = null;
+        let originalExtension = '';
+
+        const pdfjsLib = window['pdfjs-dist/build/pdf'];
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+
+        function openTool(mode, title) {
+            currentMode = mode;
+            document.getElementById('work-area').style.display = 'block';
+            document.getElementById('tool-title').innerText = title;
+            document.getElementById('upload-mode').style.display = (mode === 't2p') ? 'none' : 'block';
+            document.getElementById('text-mode').style.display = (mode === 't2p') ? 'block' : 'none';
+            document.getElementById('camera-mode').style.display = 'none';
+            document.getElementById('status').innerHTML = "";
+            document.getElementById('p-bar').style.display = 'none';
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        async function initScanner() {
+            openTool('scanner', 'Smart Document Scanner PRO');
+            document.getElementById('upload-mode').style.display = 'none';
+            document.getElementById('camera-mode').style.display = 'block';
+            document.getElementById('camera-container').style.display = 'flex';
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } 
+                });
+                document.getElementById('video').srcObject = stream;
+            } catch (err) { alert("Akses kamera ditolak."); }
+        }
+
+        async function takeSnapshot() {
+            const video = document.getElementById('video');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = video.videoWidth; 
+            canvas.height = video.videoHeight;
+
+            // --- MAGIC COLOR FILTER (CamScanner Effect) ---
+            ctx.drawImage(video, 0, 0);
+            
+            // Terapkan filter kontras ekstrem untuk memutihkan kertas & memperjelas tulisan
+            ctx.filter = 'contrast(1.6) brightness(1.1) saturate(0)';
+            ctx.drawImage(canvas, 0, 0);
+
+            // Penajaman tambahan
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.filter = 'contrast(1.2)';
+            ctx.drawImage(canvas, 0, 0);
+            ctx.globalCompositeOperation = 'source-over';
+
+            stopCamera();
+
+            // Progress bar
+            document.getElementById('p-bar').style.display = 'block';
+            document.getElementById('p-fill').style.width = '80%';
+
+            const pdfDoc = await PDFLib.PDFDocument.create();
+            const imgData = canvas.toDataURL('image/jpeg', 0.9);
+            const img = await pdfDoc.embedJpg(imgData);
+            
+            const page = pdfDoc.addPage([img.width, img.height]);
+            page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+            
+            processedBlob = new Blob([await pdfDoc.save()]);
+            showDownloadUI("Nazila-Scan-Pro", "pdf");
+        }
+
+        function stopCamera() {
+            if(stream) {
+                stream.getTracks().forEach(t => t.stop());
+                stream = null;
+            }
+            document.getElementById('camera-container').style.display = 'none';
+        }
+
+        document.getElementById('file-input').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const nameOnly = file.name.split('.')[0];
+            document.getElementById('p-bar').style.display = 'block';
+            document.getElementById('p-fill').style.width = '60%';
+
+            try {
+                if (currentMode === 'p2w') {
+                    const pdf = await pdfjsLib.getDocument(await file.arrayBuffer()).promise;
+                    let txt = [];
+                    for(let i=1; i<=pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const content = await page.getTextContent();
+                        txt.push(content.items.map(s => s.str).join(" "));
+                    }
+                    const doc = new docx.Document({ sections: [{ children: txt.map(t => new docx.Paragraph({ children: [new docx.TextRun(t)] })) }] });
+                    processedBlob = await docx.Packer.toBlob(doc);
+                    showDownloadUI(nameOnly, "docx");
+                } 
+                else if (currentMode === 'i2p') {
+                    const pdfDoc = await PDFLib.PDFDocument.create();
+                    const imgB = await file.arrayBuffer();
+                    let img = file.type === "image/png" ? await pdfDoc.embedPng(imgB) : await pdfDoc.embedJpg(imgB);
+                    const page = pdfDoc.addPage([img.width, img.height]);
+                    page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+                    processedBlob = new Blob([await pdfDoc.save()]);
+                    showDownloadUI(nameOnly, "pdf");
+                }
+                else if (currentMode.startsWith('to-') || currentMode === 'resize') {
+                    const img = new Image();
+                    img.src = URL.createObjectURL(file);
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const scale = currentMode === 'resize' ? 0.5 : 1;
+                        canvas.width = img.width * scale; canvas.height = img.height * scale;
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const ext = currentMode === 'to-png' ? 'png' : 'jpg';
+                        canvas.toBlob(b => { processedBlob = b; showDownloadUI(nameOnly, ext); }, 'image/' + (ext === 'jpg' ? 'jpeg' : 'png'));
+                    };
+                }
+            } catch (err) { alert("Error saat memproses."); }
+        });
+
+        async function processTextToPDF() {
+            const pdfDoc = await PDFLib.PDFDocument.create();
+            const page = pdfDoc.addPage();
+            page.drawText(document.getElementById('raw-text').value, { x: 50, y: 700, size: 12 });
+            processedBlob = new Blob([await pdfDoc.save()]);
+            showDownloadUI("Catatan", "pdf");
+        }
+
+        function showDownloadUI(defaultName, extension) {
+            document.getElementById('p-fill').style.width = '100%';
+            originalExtension = extension;
+            document.getElementById('status').innerHTML = `
+                <div style="padding:25px; border:1px solid var(--accent); border-radius:20px; background:rgba(52,211,153,0.05); animation:slideUp 0.4s ease;">
+                    <p style="color:var(--accent); font-weight:700; margin-bottom:15px;">✓ Berhasil!</p>
+                    <input type="text" id="custom-filename" class="filename-input" value="${defaultName}">
+                    <span style="opacity:0.5; font-weight:bold;">.${extension}</span><br>
+                    <button class="btn-main" onclick="downloadNow()">Simpan Berkas Sekarang</button>
+                </div>`;
+        }
+
+        function downloadNow() {
+            const customName = document.getElementById('custom-filename').value || "nazila-flow-file";
+            const url = URL.createObjectURL(processedBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${customName}.${originalExtension}`;
+            a.click();
+        }
+    </script>
+</body>
+</html>
